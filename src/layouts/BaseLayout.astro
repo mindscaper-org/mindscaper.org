@@ -12,14 +12,15 @@ interface Props {
 	showFooter?: boolean;
 	mainClass?: string | null;
 	containerClass?: string | null;
+	fontFamily?: 'serif' | 'sans';
 }
 
-const { title, description, canonicalPath, noindex = false, headerVariant = 'subpage', activePage, showFooter = true, mainClass = 'page-main', containerClass = 'container' } = Astro.props;
+const { title, description, canonicalPath, noindex = false, headerVariant = 'subpage', activePage, showFooter = true, mainClass = 'page-main', containerClass = 'container', fontFamily = 'serif' } = Astro.props;
 const canonical = new URL(canonicalPath, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class:list={{ 'sans-serif': fontFamily === 'sans' }}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -71,3 +72,7 @@ const canonical = new URL(canonicalPath, Astro.site);
 		)}
 	</body>
 </html>
+
+<style>
+	html.sans-serif { font-family: var(--sans); }
+</style>
