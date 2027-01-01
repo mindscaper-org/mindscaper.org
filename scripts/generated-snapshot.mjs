@@ -4,10 +4,10 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMMIT_GRAPH_REPO, parseCommitSnapshot } from '../src/lib/commit-graph.js';
+import { COMMIT_GRAPH_REPO, COMMIT_GRAPH_SNAPSHOT_PATH, parseCommitGraphSnapshot } from '../src/lib/commit-graph.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const snapshotPath = 'public/data/soundscaper-commits.json';
+const snapshotPath = `public${COMMIT_GRAPH_SNAPSHOT_PATH}`;
 const output = path.join(root, snapshotPath);
 const seedPath = path.join(root, 'scripts/soundscaper-commits-seed.json');
 const branch = process.env.GENERATED_BRANCH || 'generated';
@@ -28,22 +28,28 @@ function git(args, { env, allowFailure = false } = {}) {
 }
 
 function validate(contents) {
-	const snapshot = parseCommitSnapshot(JSON.parse(contents));
-	if (!snapshot || snapshot.repo !== COMMIT_GRAPH_REPO) {
-		throw new Error(`Invalid Soundscaper commit snapshot in ${snapshotPath}`);
-	}
+	if (!parseCommitGraphSnapshot(JSON.parse(contents))) throw new Error(`Invalid commit graph snapshot in ${snapshotPath}`);
+}
+
+function isLegacySnapshot(contents) {
+	const snapshot = JSON.parse(contents);
+	return Array.isArray(snapshot?.timestamps) &&
+		(snapshot.repo === 'LeoWattenberg/Soundscaper' || snapshot.repo === COMMIT_GRAPH_REPO);
 }
 
 function seed() {
 	if (existsSync(output)) {
-		validate(readFileSync(output, 'utf8'));
-		return;
+		const contents = readFileSync(output, 'utf8');
+		if (!isLegacySnapshot(contents)) {
+			validate(contents);
+			return;
+		}
 	}
 	const contents = readFileSync(seedPath, 'utf8');
 	validate(contents);
 	mkdirSync(path.dirname(output), { recursive: true });
 	copyFileSync(seedPath, output);
-	console.log('Copied the initial Soundscaper commit snapshot.');
+	console.log('Copied the initial commit graph snapshot.');
 }
 
 function restore() {
@@ -58,6 +64,11 @@ function restore() {
 	}
 	git(['fetch', '--no-tags', remote, branch]);
 	const contents = git(['show', `FETCH_HEAD:${snapshotPath}`]).stdout;
+	if (isLegacySnapshot(contents)) {
+		seed();
+		console.log(`The ${remote}/${branch} snapshot only contains Soundscaper. Using the local snapshot.`);
+		return;
+	}
 	validate(contents);
 	mkdirSync(path.dirname(output), { recursive: true });
 	writeFileSync(output, contents);
@@ -73,7 +84,7 @@ function publish() {
 		const env = { GIT_INDEX_FILE: indexFile };
 		git(['add', '--force', '--', snapshotPath], { env });
 		const tree = git(['write-tree'], { env }).stdout.trim();
-		const commit = git(['commit-tree', tree, '-m', 'Update Soundscaper commit graph']).stdout.trim();
+		const commit = git(['commit-tree', tree, '-m', 'Update Mindscaper commit graph']).stdout.trim();
 		git(['push', '--force', remote, `${commit}:refs/heads/${branch}`]);
 		console.log(`Published ${snapshotPath} to ${remote}/${branch} as ${commit.slice(0, 7)}.`);
 	} finally {

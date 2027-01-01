@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+	COMMIT_GRAPH_REPOSITORIES,
+	buildCommitGraphGrid,
 	buildCommitGrid,
 	buildCommitSnapshot,
 	buildHeatScale,
@@ -25,6 +27,7 @@ import {
 	mergeCommitStats,
 	normalizeCommitStats,
 	normalizeCommits,
+	parseCommitGraphSnapshot,
 	parseCommitSnapshot,
 	parseIsoParts,
 	parseLastPage,
@@ -351,6 +354,27 @@ test('commit graph snapshots carry line counts once any commit has them', () => 
 	const pending = buildCommitSnapshot([{ sha: 'bbb', iso: '2026-08-13T10:00:00Z', isMerge: false }], { generatedAt: '2026-08-13T12:00:00Z' });
 	assert.equal('additions' in pending, false);
 	assert.equal(snapshotIsEquivalent(snapshot, pending), false);
+});
+
+test('commit graph stacks independent repository activity on the same UTC grid', () => {
+	const [sound, frames] = COMMIT_GRAPH_REPOSITORIES;
+	const iso = '2026-12-15T10:00:00Z';
+	const snapshots = COMMIT_GRAPH_REPOSITORIES.map(({ repo }) => buildCommitSnapshot(
+		repo === sound.repo ? [{ sha: '123abcd', iso, additions: 20, deletions: 7 }] :
+			repo === frames.repo ? [{ sha: '123abcd', iso, additions: 5, deletions: 10 }, { sha: 'abc1234', iso }] : [],
+		{ repo },
+	));
+	const parsed = parseCommitGraphSnapshot({ repositories: [...snapshots].reverse() });
+	assert.deepEqual(parsed.repositories.map(({ repo }) => repo), COMMIT_GRAPH_REPOSITORIES.map(({ repo }) => repo));
+	assert.equal(parseCommitGraphSnapshot({ repositories: [snapshots[1], ...snapshots.slice(1)] }), null);
+
+	const grid = buildCommitGraphGrid(parsed.repositories, { days: 2, endDayKey: '2026-12-15' });
+	const [, day] = grid.days;
+	assert.deepEqual([day.hours[10], day.additions[10], day.deletions[10]], [3, 25, 17]);
+	assert.equal(day.statCommits, 2);
+	assert.deepEqual(grid.repositories.map(({ days }) => days[1].hours[10]), [1, 2, 0, 0, 0]);
+	assert.deepEqual(grid.repositories.map(({ days }) => days[1].additions[10]), [20, 5, 0, 0, 0]);
+	assert.ok(grid.repositories.every(({ days }) => days[0].dayKey === '2026-12-14' && days[0].total === 0));
 });
 
 test('commit graph reads commit line counts one request at a time and survives a rate limit', async () => {

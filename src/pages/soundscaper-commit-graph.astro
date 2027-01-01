@@ -1,53 +1,53 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { COMMIT_GRAPH_DAYS, COMMIT_GRAPH_REPO, COMMIT_GRAPH_SNAPSHOT_PATH } from '../lib/commit-graph.js';
+import { COMMIT_GRAPH_DAYS, COMMIT_GRAPH_REPOSITORIES, COMMIT_GRAPH_SNAPSHOT_PATH } from '../lib/commit-graph.js';
 
 const copy = {
-		eyebrow: 'Commit rhythm', title: 'Soundscaper/Framescaper development activity',
-		intro: `Last ${COMMIT_GRAPH_DAYS} days of commits to ${COMMIT_GRAPH_REPO}, covering both Soundscaper and Framescaper code`,
-		explanation: 'In Git, Commits are usually self-contained changes (eg. a bugfix would be its own commit), which cover multiple line changes. A line is simply a line of code. Editing an existing line is counted as +1, -1.',
+		title: 'Mindscaper development activity',
+		intro: `The last ${COMMIT_GRAPH_DAYS} days of commits to Soundscaper, Framescaper, Lightscaper, Motionscaper, and Common, the shared code repository. Times are in UTC.`,
+		history: 'Before the December 11, 2026 split, Soundscaper’s repository also held the sibling projects. The split itself appears in the charts as files moved between repositories.',
 		summaryTitle: 'Summary', statTotal: 'Commits', statActiveDays: 'Active days', statBusiestHour: 'Busiest hour', statBusiestDay: 'Busiest day',
 		statAdded: 'Lines added', statRemoved: 'Lines removed',
 		statPerDay: '{value} per day on average', statOfDays: 'of {days} days', statNet: 'net {value} lines',
 		linesTitle: 'Lines changed over time',
-		linesCaption: '{added} lines added and {removed} removed, one bar per hour.',
+		linesCaption: '{added} lines added above zero and {removed} removed below zero. Each hour is stacked by repository.',
 		linesCoverage: 'Line counts are available for {counted} of {total} commits.',
-		linesClipped: 'Bars past {ceiling} lines are cut off — {count} of {total} hours.',
+		linesClipped: '{count} stacks exceed {ceiling} lines and are scaled to fit. Hover for exact counts.',
 		linesPending: 'No line counts for this window yet. The snapshot job backfills them run by run.',
-		legendAdded: 'added', legendRemoved: 'removed',
-		tableAdded: 'Added', tableRemoved: 'Removed', tableNet: 'Net',
-		linesCellTitle: '{day}, {range}: {added} added, {removed} removed',
-		linesAria: 'Bar chart of lines added above and lines removed below the zero line, one bar per hour across the last {days} days. Peak on {day} at {range} with {count} lines changed.',
-		hoursTitle: 'Commits over time', hoursCaption: '{total} from the last {days} days, one bar per hour.',
-		heatTitle: 'Day by hour', heatCaption: 'One row per day, newest at the bottom.',
+		tableAdded: 'Added', tableRemoved: 'Removed', tableNet: 'Net', tableTotal: 'Total',
+		linesCellTitle: '{day}, {range} · {added} added, {removed} removed',
+		linesAria: 'Hourly lines added above zero and lines removed below zero, stacked by repository. Peak on {day} at {range} with {count} lines changed.',
+		hoursTitle: 'Commits over time', hoursCaption: '{total}, stacked by repository for each hour.',
+		heatTitle: 'Day by hour', heatCaption: 'Commits across all repositories. One row per day, newest at the bottom.',
 		legendLess: 'less', legendMore: 'more',
-		tableToggle: 'Show daily totals as a table', tableDay: 'Day', tableCommits: 'Commits', tableShare: 'Share',
+		tableToggle: 'Show daily totals by repository', tableDay: 'Day', tableShare: 'Share',
+		linesTableCaption: 'Repository columns show added / removed lines.',
 		loading: 'Loading the snapshot…',
 		snapshot: '{total} from the site snapshot ({age} old).',
 		snapshotPlain: '{total} from the site snapshot.',
 		empty: 'No commits in the last {days} days.',
-		truncated: 'The snapshot stopped early, so older commits in the window are missing.',
+		truncated: 'The snapshot is missing older commits in {repositories}.',
 		error: 'Could not load the snapshot: {message}', generic: 'Unknown error',
 		countOne: '1 commit', countMany: '{count} commits',
-		cellTitle: '{day}, {range}: {count}',
-		hoursAria: 'Bar chart of commits, one bar per hour across the last {days} days. Peak on {day} at {range} with {count}.',
+		cellTitle: '{day}, {range} · {count}',
+		hoursAria: 'Hourly commits stacked by repository. Peak on {day} at {range} with {count}.',
 		heatAria: 'Heatmap of commits per day and hour over the last {days} days.',
 };
 const copyJson = JSON.stringify(copy);
 ---
 
 <BaseLayout
-	title="Soundscaper/Framescaper development activity — Mindscaper"
-	description="Explore when Soundscaper commits are made, with hourly charts and a day-by-hour heatmap."
+	title={`${copy.title} — Mindscaper`}
+	description="Compare commits and line changes across the Mindscaper repositories in hourly stacked charts."
 	canonicalPath="/soundscaper-commit-graph/"
 >
 	<header class="page-intro commit-graph-intro">
 		<h1>{copy.title}</h1>
 		<p>{copy.intro}</p>
-		<p>{copy.explanation}</p>
+		<p>{copy.history}</p>
 	</header>
 	<div class="commit-graph" data-commit-graph data-copy={copyJson} data-locale="en" data-snapshot-url={COMMIT_GRAPH_SNAPSHOT_PATH}>
-		<section class="commit-graph-panel commit-graph-wide" data-summary-panel>
+		<section class="commit-graph-panel commit-graph-wide">
 			<h2>{copy.summaryTitle}</h2>
 			<ul class="commit-graph-stats">
 				<li><span class="stat-label">{copy.statTotal}</span><strong data-stat-total>–</strong><span class="stat-note" data-stat-total-note></span></li>
@@ -57,12 +57,17 @@ const copyJson = JSON.stringify(copy);
 				<li><span class="stat-label">{copy.statAdded}</span><strong data-stat-added>–</strong><span class="stat-note" data-stat-added-note></span></li>
 				<li><span class="stat-label">{copy.statRemoved}</span><strong data-stat-removed>–</strong><span class="stat-note" data-stat-removed-note></span></li>
 			</ul>
-			<p class="commit-graph-status" data-status>{copy.loading}</p>
+			<p class="commit-graph-status" data-status role="status">{copy.loading}</p>
 		</section>
 		<section class="commit-graph-panel commit-graph-wide" data-hours-panel hidden>
 			<h2>{copy.hoursTitle}</h2>
 			<p class="commit-graph-caption" data-hours-caption></p>
-			<div class="time-scroll">
+			<ul class="repo-legend" aria-label="Repository colors">
+				{COMMIT_GRAPH_REPOSITORIES.map(({ repo, name, color }) => (
+					<li><a href={`https://github.com/${repo}`}><span class="repo-swatch" style={`background: ${color}`} aria-hidden="true"></span>{name}</a></li>
+				))}
+			</ul>
+			<div class="time-scroll" tabindex="0" role="region" aria-label={copy.hoursTitle}>
 				<div class="chart-frame time-frame">
 					<div class="chart-axis time-axis" data-hours-axis></div>
 					<div class="time-plot" data-bars role="img" aria-label={copy.hoursTitle}></div>
@@ -72,41 +77,53 @@ const copyJson = JSON.stringify(copy);
 			</div>
 			<details class="commit-graph-table">
 				<summary>{copy.tableToggle}</summary>
-				<table>
-					<thead><tr><th scope="col">{copy.tableDay}</th><th scope="col">{copy.tableCommits}</th><th scope="col">{copy.tableShare}</th></tr></thead>
-					<tbody data-hours-table></tbody>
-				</table>
+				<div class="time-scroll" tabindex="0" role="region" aria-label="Daily commits by repository">
+					<table>
+						<thead><tr><th scope="col">{copy.tableDay}</th>
+							{COMMIT_GRAPH_REPOSITORIES.map(({ name }) => <th scope="col">{name}</th>)}
+							<th scope="col">{copy.tableTotal}</th><th scope="col">{copy.tableShare}</th>
+						</tr></thead>
+						<tbody data-hours-table></tbody>
+					</table>
+				</div>
 			</details>
 		</section>
 		<section class="commit-graph-panel commit-graph-wide" data-lines-panel hidden>
 			<h2>{copy.linesTitle}</h2>
 			<p class="commit-graph-caption" data-lines-caption></p>
 			<div data-lines-body hidden>
-				<p class="lines-legend">
-					<span class="lines-key"><span class="lines-swatch" data-series="added"></span>{copy.legendAdded}</span>
-					<span class="lines-key"><span class="lines-swatch" data-series="removed"></span>{copy.legendRemoved}</span>
-				</p>
-				<div class="time-scroll">
+				<ul class="repo-legend" aria-label="Repository colors">
+					{COMMIT_GRAPH_REPOSITORIES.map(({ name, color }) => (
+						<li><span class="repo-swatch" style={`background: ${color}`} aria-hidden="true"></span>{name}</li>
+					))}
+				</ul>
+				<div class="time-scroll" tabindex="0" role="region" aria-label={copy.linesTitle}>
 					<div class="chart-frame time-frame">
 						<div class="chart-axis time-axis" data-lines-axis></div>
-						<div class="time-plot lines-plot" data-lines role="img" aria-label={copy.linesTitle}></div>
+						<div class="time-plot" data-lines role="img" aria-label={copy.linesTitle}></div>
 						<div></div>
 						<div class="time-days" data-lines-days></div>
 					</div>
 				</div>
 				<details class="commit-graph-table">
 					<summary>{copy.tableToggle}</summary>
-					<table>
-						<thead><tr><th scope="col">{copy.tableDay}</th><th scope="col">{copy.tableAdded}</th><th scope="col">{copy.tableRemoved}</th><th scope="col">{copy.tableNet}</th></tr></thead>
-						<tbody data-lines-table></tbody>
-					</table>
+					<div class="time-scroll" tabindex="0" role="region" aria-label="Daily line changes by repository">
+						<table>
+							<caption>{copy.linesTableCaption}</caption>
+							<thead><tr><th scope="col">{copy.tableDay}</th>
+								{COMMIT_GRAPH_REPOSITORIES.map(({ name }) => <th scope="col">{name}</th>)}
+								<th scope="col">{copy.tableAdded}</th><th scope="col">{copy.tableRemoved}</th><th scope="col">{copy.tableNet}</th>
+							</tr></thead>
+							<tbody data-lines-table></tbody>
+						</table>
+					</div>
 				</details>
 			</div>
 		</section>
 		<section class="commit-graph-panel commit-graph-wide" data-heat-panel hidden>
 			<h2>{copy.heatTitle}</h2>
 			<p class="commit-graph-caption" data-heat-caption></p>
-			<div class="heat-scroll">
+			<div class="heat-scroll" tabindex="0" role="region" aria-label={copy.heatTitle}>
 				<table class="heat-table" data-heatmap></table>
 			</div>
 			<p class="heat-legend">
@@ -126,10 +143,9 @@ const copyJson = JSON.stringify(copy);
 <script>
 	import {
 		COMMIT_GRAPH_DAYS,
+		COMMIT_GRAPH_REPOSITORIES,
 		COMMIT_GRAPH_SNAPSHOT_PATH,
-		buildCommitGrid,
-		dayKey,
-		filterCommits,
+		buildCommitGraphGrid,
 		formatAge,
 		formatDayLabel,
 		formatHourLabel,
@@ -138,10 +154,12 @@ const copyJson = JSON.stringify(copy);
 		formatSignedLines,
 		heatLevel,
 		isWeekend,
-		parseCommitSnapshot,
+		parseCommitGraphSnapshot,
 		summarizeGrid,
 		utcMsToDayKey,
 	} from '../lib/commit-graph.js';
+
+	const repoDetails = new Map(COMMIT_GRAPH_REPOSITORIES.map((entry) => [entry.repo, entry]));
 
 	for (const root of document.querySelectorAll('[data-commit-graph]:not([data-bound])')) {
 		root.dataset.bound = 'true';
@@ -149,7 +167,6 @@ const copyJson = JSON.stringify(copy);
 		const locale = root.dataset.locale || 'en';
 		const snapshotUrl = root.dataset.snapshotUrl || COMMIT_GRAPH_SNAPSHOT_PATH;
 		const status = root.querySelector('[data-status]');
-		const summaryPanel = root.querySelector('[data-summary-panel]');
 		const hoursPanel = root.querySelector('[data-hours-panel]');
 		const linesPanel = root.querySelector('[data-lines-panel]');
 		const heatPanel = root.querySelector('[data-heat-panel]');
@@ -166,10 +183,6 @@ const copyJson = JSON.stringify(copy);
 		const linesTable = root.querySelector('[data-lines-table]');
 		const linesDays = root.querySelector('[data-lines-days]');
 		const heatmap = root.querySelector('[data-heatmap]');
-		let commits = [];
-		let charted = 0;
-		let loadedSnapshot = null;
-
 		void load();
 
 		/*
@@ -180,45 +193,34 @@ const copyJson = JSON.stringify(copy);
 			try {
 				const response = await fetch(snapshotUrl, { cache: 'no-cache' });
 				if (!response.ok) throw new Error(`HTTP ${response.status}`);
-				const snapshot = parseCommitSnapshot(await response.json());
+				const snapshot = parseCommitGraphSnapshot(await response.json());
 				if (!snapshot) throw new Error(copy.generic);
-				loadedSnapshot = snapshot;
-				commits = snapshot.commits;
-				renderAndReport();
+				render(snapshot);
 			} catch (error) {
 				setStatus(format(copy.error, { message: error?.message || copy.generic }), 'error');
 			}
 		}
 
-		/*
-		 * The status counts what the chart currently shows. Without a snapshot there is nothing to
-		 * report and the failure message stays on screen.
-		 */
-		function renderAndReport() {
-			render();
-			if (!loadedSnapshot || !charted) return;
-			setStatus(snapshotStatus(loadedSnapshot, Date.now()), loadedSnapshot.truncated ? 'info' : 'success');
-		}
-
-		function snapshotStatus(snapshot, nowMs) {
+		function reportSnapshot(snapshot, charted) {
 			const total = countText(charted);
 			const generatedAt = Date.parse(snapshot.generatedAt);
 			const loaded = Number.isFinite(generatedAt)
-				? format(copy.snapshot, { total, age: formatAge(nowMs - generatedAt, locale) })
+				? format(copy.snapshot, { total, age: formatAge(Date.now() - generatedAt, locale) })
 				: format(copy.snapshotPlain, { total });
-			return snapshot.truncated ? `${loaded} ${copy.truncated}` : loaded;
+			const truncated = snapshot.repositories.filter((repo) => repo.truncated).map(({ repo }) => repoDetails.get(repo).name);
+			const messages = [charted ? loaded : format(copy.empty, { days: COMMIT_GRAPH_DAYS })];
+			if (truncated.length) messages.push(format(copy.truncated, { repositories: truncated.join(', ') }));
+			setStatus(messages.join(' '), truncated.length || !charted ? 'info' : 'success');
 		}
 
-		function render() {
-			const grid = buildCommitGrid(filterCommits(commits), {
+		function render(snapshot) {
+			const grid = buildCommitGraphGrid(snapshot.repositories, {
 				mode: 'commit',
 				days: COMMIT_GRAPH_DAYS,
-				endDayKey: todayKey('commit'),
+				endDayKey: utcMsToDayKey(Date.now()),
 			});
 			const summary = summarizeGrid(grid);
-			charted = grid.total;
 
-			summaryPanel.hidden = false;
 			hoursPanel.hidden = false;
 			linesPanel.hidden = false;
 			heatPanel.hidden = false;
@@ -226,9 +228,9 @@ const copyJson = JSON.stringify(copy);
 			renderBars(grid, summary);
 			renderLines(grid, summary);
 			renderHeatmap(grid);
-			hoursCaption.textContent = format(copy.hoursCaption, { total: countText(grid.total), days: COMMIT_GRAPH_DAYS });
+			hoursCaption.textContent = format(copy.hoursCaption, { total: countText(grid.total) });
 			heatCaption.textContent = copy.heatCaption;
-			if (!grid.total && loadedSnapshot) setStatus(format(copy.empty, { days: COMMIT_GRAPH_DAYS }), 'info');
+			reportSnapshot(snapshot, grid.total);
 		}
 
 		function renderSummary(summary) {
@@ -250,32 +252,49 @@ const copyJson = JSON.stringify(copy);
 		function renderBars(grid, summary) {
 			const max = grid.maxCell;
 			axis.replaceChildren(...[max, Math.round(max / 2), 0].map((value) => element('span', { textContent: String(value) })));
-			bars.setAttribute('aria-label', `${copy.hoursTitle}. ${format(copy.hoursAria, {
-				days: COMMIT_GRAPH_DAYS,
+			bars.setAttribute('aria-label', summary.peakTotal ? format(copy.hoursAria, {
 				day: formatDayLabel(summary.peakDayKey, locale),
 				range: formatHourRange(summary.peakHour),
 				count: countText(summary.peakTotal),
-			})}`);
-			bars.replaceChildren(...grid.days.map((day) => element('div', { className: 'time-day' }, day.hours.map((count, hour) =>
-				element('div', {
-					className: 'time-bar',
-					title: format(copy.cellTitle, { day: formatDayLabel(day.dayKey, locale), range: formatHourRange(hour), count: countText(count) }),
-				}, [element('span', { className: 'time-bar-fill', style: `height: ${max ? (count / max) * 100 : 0}%` })])))));
+			}) : copy.hoursTitle);
+			const plot = [];
+			const rows = [];
+			for (const [index, day] of grid.days.entries()) {
+				const repositories = repositoryDays(grid, index);
+				const label = formatDayLabel(day.dayKey, locale);
+				const columns = day.hours.map((count, hour) => {
+					const title = [format(copy.cellTitle, { day: label, range: formatHourRange(hour), count: countText(count) })];
+					const series = repositories.map(({ name, color, day }) => ({ name, color, count: day.hours[hour] }));
+					for (const entry of series.filter(({ count }) => count > 0)) title.push(`${entry.name} · ${countText(entry.count)}`);
+					return element('div', { className: 'time-bar', title: title.join('\n') }, [renderStack(series, count, max)]);
+				});
+				plot.push(element('div', { className: 'time-day' }, columns));
+				rows.push(element('tr', {}, [
+					element('th', { scope: 'row', textContent: label }),
+					...repositories.map(({ day }) => numberCell(day.total)),
+					numberCell(day.total),
+					element('td', { textContent: `${grid.total ? ((day.total / grid.total) * 100).toFixed(1) : '0.0'}%` }),
+				]));
+			}
+			bars.replaceChildren(...plot);
+			hoursTable.replaceChildren(...rows);
 			renderDayLabels(hoursDays, grid);
-			hoursTable.replaceChildren(...grid.days.map((day) => element('tr', {}, [
-				element('th', { scope: 'row', textContent: formatDayLabel(day.dayKey, locale) }),
-				element('td', { textContent: String(day.total) }),
-				element('td', { textContent: `${grid.total ? ((day.total / grid.total) * 100).toFixed(1) : '0.0'}%` }),
-			])));
 		}
 
-		/* Anything past the clipped ceiling stops at full height and carries a break at its open end. */
-		function fillProps(series, value, max) {
-			const clipped = value > max;
-			return {
-				className: `lines-bar-fill ${series}${clipped ? ' clipped' : ''}`,
-				style: `height: ${max ? Math.min(100, (value / max) * 100) : 0}%`,
-			};
+		function repositoryDays(grid, index) {
+			return grid.repositories.map(({ repo, days }) => ({ ...repoDetails.get(repo), day: days[index] }));
+		}
+
+		// Scale clipped stacks as a whole so each color keeps its share of the total.
+		function renderStack(series, total, max, direction = 'up') {
+			const segments = series.filter(({ count }) => count > 0).map(({ color, count }) => element('span', {
+				className: 'stack-segment',
+				style: `height: ${(count / total) * 100}%; background: ${color}`,
+			}));
+			return element('div', {
+				className: `time-stack ${direction}${total > max ? ' clipped' : ''}`,
+				style: `height: ${max ? Math.min(100, (total / max) * 100) : 0}%`,
+			}, segments);
 		}
 
 		/* The plot is one equal-width group per day, so the label row mirrors that to stay aligned. */
@@ -298,46 +317,64 @@ const copyJson = JSON.stringify(copy);
 				scale.clipped && format(copy.linesClipped, {
 					ceiling: formatLineCount(scale.ceiling, locale),
 					count: formatLineCount(scale.clipped, locale),
-					total: formatLineCount(grid.days.length * 24, locale),
 				}),
 			].filter(Boolean).join(' ') : copy.linesPending;
-			if (!covered) {
-				linesBars.replaceChildren();
-				linesDays.replaceChildren();
-				linesTable.replaceChildren();
-				return;
-			}
+			if (!covered) return;
 
 			const max = scale.ceiling;
-			linesAxis.replaceChildren(...[formatSignedLines(max, locale), '0', formatSignedLines(-max, locale)].map((value) => element('span', { textContent: value })));
-			linesBars.setAttribute('aria-label', `${copy.linesTitle}. ${format(copy.linesAria, {
-				days: COMMIT_GRAPH_DAYS,
+			linesAxis.replaceChildren(...[max, 0, -max].map((value) => element('span', { textContent: value ? formatSignedLines(value, locale) : '0' })));
+			linesBars.setAttribute('aria-label', summary.peakLinesTotal ? format(copy.linesAria, {
 				day: formatDayLabel(summary.peakLinesDayKey, locale),
 				range: formatHourRange(summary.peakLinesHour),
 				count: formatLineCount(summary.peakLinesTotal, locale),
-			})}`);
-			linesBars.replaceChildren(...grid.days.map((day) => element('div', { className: 'time-day' }, day.additions.map((added, hour) => {
-				const removed = day.deletions[hour];
-				return element('div', {
-					className: 'time-bar lines-bar',
-					title: format(copy.linesCellTitle, {
-						day: formatDayLabel(day.dayKey, locale),
-						range: formatHourRange(hour),
-						added: formatLineCount(added, locale),
-						removed: formatLineCount(removed, locale),
-					}),
-				}, [
-					element('span', fillProps('added', added, max)),
-					element('span', fillProps('removed', removed, max)),
-				]);
-			}))));
+			}) : copy.linesTitle);
+			const plot = [];
+			const rows = [];
+			for (const [index, day] of grid.days.entries()) {
+				const repositories = repositoryDays(grid, index);
+				const label = formatDayLabel(day.dayKey, locale);
+				const columns = day.additions.map((added, hour) => {
+					const removed = day.deletions[hour];
+					const title = [format(copy.linesCellTitle, {
+						day: label, range: formatHourRange(hour),
+						added: formatLineCount(added, locale), removed: formatLineCount(removed, locale),
+					})];
+					const additions = [];
+					const deletions = [];
+					for (const { name, color, day } of repositories) {
+						const added = day.additions[hour];
+						const removed = day.deletions[hour];
+						additions.push({ color, count: added });
+						deletions.push({ color, count: removed });
+						if (added || removed) title.push(`${name} · ${linePair(added, removed)}`);
+					}
+					return element('div', { className: 'time-bar lines-bar', title: title.join('\n') }, [
+						renderStack(additions, added, max),
+						renderStack(deletions, removed, max, 'down'),
+					]);
+				});
+				plot.push(element('div', { className: 'time-day' }, columns));
+				rows.push(element('tr', {}, [
+					element('th', { scope: 'row', textContent: label }),
+					...repositories.map(({ day }) => element('td', {
+						textContent: day.total && !day.statCommits ? '–' : linePair(day.added, day.removed),
+					})),
+					numberCell(day.added),
+					numberCell(day.removed),
+					element('td', { textContent: formatSignedLines(day.added - day.removed, locale) }),
+				]));
+			}
+			linesBars.replaceChildren(...plot);
+			linesTable.replaceChildren(...rows);
 			renderDayLabels(linesDays, grid);
-			linesTable.replaceChildren(...grid.days.map((day) => element('tr', {}, [
-				element('th', { scope: 'row', textContent: formatDayLabel(day.dayKey, locale) }),
-				element('td', { textContent: formatLineCount(day.added, locale) }),
-				element('td', { textContent: formatLineCount(day.removed, locale) }),
-				element('td', { textContent: formatSignedLines(day.added - day.removed, locale) }),
-			])));
+		}
+
+		function numberCell(value) {
+			return element('td', { textContent: formatLineCount(value, locale) });
+		}
+
+		function linePair(added, removed) {
+			return `${added ? '+' : ''}${formatLineCount(added, locale)} / ${removed ? '−' : ''}${formatLineCount(removed, locale)}`;
 		}
 
 		function renderHeatmap(grid) {
@@ -363,11 +400,6 @@ const copyJson = JSON.stringify(copy);
 			);
 		}
 
-		function todayKey(mode) {
-			const now = new Date();
-			return mode === 'viewer' ? dayKey(now.getFullYear(), now.getMonth() + 1, now.getDate()) : utcMsToDayKey(now.getTime());
-		}
-
 		function countText(count) {
 			return count === 1 ? copy.countOne : format(copy.countMany, { count });
 		}
@@ -388,13 +420,6 @@ const copyJson = JSON.stringify(copy);
 <style>
 	.commit-graph-intro { max-width: 58rem; }
 	.commit-graph-intro p + p { font-size: 0.95rem; }
-	/*
-	 * Added and removed lines sit on opposite sides of the zero line, so position already carries the
-	 * distinction; these two steps only reinforce it. They are lightness-separated rather than the
-	 * site's status green/red, which collapse to the same tone for red-green colour blindness.
-	 */
-	.commit-graph { --commit-graph-added: #4f9e57; --commit-graph-removed: #a8301f; }
-
 	.commit-graph-panel { min-width: 0; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--rule); background: var(--paper-bright); }
 	.commit-graph-panel h2 { margin-bottom: 1.25rem; font-size: clamp(1.5rem, 3vw, 2rem); }
 	.commit-graph-status { margin-top: 1.25rem; color: var(--ink-soft); }
@@ -421,15 +446,15 @@ const copyJson = JSON.stringify(copy);
 	/* Charts are built in the client script, so their marks need global selectors under the scoped root. */
 	.commit-graph :global(.time-day) { display: flex; flex: 1 1 0; align-items: flex-end; min-width: 0; height: 100%; }
 	.commit-graph :global(.time-bar) { display: flex; flex: 1 1 0; flex-direction: column; justify-content: flex-end; min-width: 0; height: 100%; }
-	.commit-graph :global(.time-bar-fill) { width: 100%; background: var(--violet); }
+	.commit-graph :global(.time-stack) { display: flex; flex-direction: column-reverse; width: 100%; }
+	.commit-graph :global(.time-stack.down) { flex-direction: column; }
+	.commit-graph :global(.stack-segment) { flex: 0 0 auto; width: 100%; }
 	/* Day labels sit in their own equal-width cells, so each one centres on the day it names. */
 	.commit-graph :global(.time-day-label) { flex: 1 1 0; min-width: 0; overflow: visible; text-align: center; white-space: nowrap; }
 
-	.lines-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 14px; color: var(--ink-soft); font-size: 0.85rem; }
-	.lines-key { display: inline-flex; align-items: center; gap: 6px; }
-	.lines-swatch { width: 12px; height: 12px; border-radius: 3px; }
-	.lines-swatch[data-series='added'] { background: var(--commit-graph-added); }
-	.lines-swatch[data-series='removed'] { background: var(--commit-graph-removed); }
+	.repo-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 14px; padding: 0; list-style: none; color: var(--ink-soft); font-size: 0.85rem; }
+	.repo-legend li, .repo-legend a { display: inline-flex; align-items: center; gap: 6px; }
+	.repo-swatch { width: 12px; height: 12px; border-radius: 3px; }
 	/* The plot's middle gridline is the zero line, so each column splits into equal halves around it. */
 	/*
 	 * The column needs a definite track, or the fills resolve their width against an auto track and
@@ -437,14 +462,13 @@ const copyJson = JSON.stringify(copy);
 	 * the same hour, and a full-height bar still ends exactly on the axis.
 	 */
 	.commit-graph :global(.lines-bar) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; row-gap: 2px; }
-	.commit-graph :global(.lines-bar-fill) { width: 100%; }
-	.commit-graph :global(.lines-bar-fill.added) { align-self: end; background: var(--commit-graph-added); }
-	.commit-graph :global(.lines-bar-fill.removed) { align-self: start; background: var(--commit-graph-removed); }
+	.commit-graph :global(.lines-bar .time-stack.up) { align-self: end; }
+	.commit-graph :global(.lines-bar .time-stack.down) { align-self: start; }
 	/* A bar that runs past the ceiling breaks near its open end: a gap, then a stub that keeps going. */
-	.commit-graph :global(.lines-bar-fill.added.clipped) { background: linear-gradient(to top, var(--commit-graph-added) calc(100% - 6px), transparent calc(100% - 6px), transparent calc(100% - 3px), var(--commit-graph-added) calc(100% - 3px)); }
-	.commit-graph :global(.lines-bar-fill.removed.clipped) { background: linear-gradient(to bottom, var(--commit-graph-removed) calc(100% - 6px), transparent calc(100% - 6px), transparent calc(100% - 3px), var(--commit-graph-removed) calc(100% - 3px)); }
+	.commit-graph :global(.time-stack.up.clipped) { mask-image: linear-gradient(to bottom, #000 3px, transparent 3px 6px, #000 6px); }
+	.commit-graph :global(.time-stack.down.clipped) { mask-image: linear-gradient(to top, #000 3px, transparent 3px 6px, #000 6px); }
 
-	.heat-scroll { overflow-x: auto; }
+	.heat-scroll { position: relative; overflow-x: auto; }
 	.heat-table { border-collapse: separate; border-spacing: 2px; width: 100%; min-width: 560px; table-layout: fixed; }
 	.heat-table :global(th) { font-weight: 400; color: var(--ink-soft); font-size: 0.72rem; }
 	/* table-layout: fixed takes column widths from the header row, so the corner cell has to carry it too. */
@@ -465,8 +489,10 @@ const copyJson = JSON.stringify(copy);
 	.commit-graph-table { margin-top: 16px; font-size: 0.9rem; }
 	.commit-graph-table summary { cursor: pointer; color: var(--ink-soft); }
 	.commit-graph-table table { width: 100%; margin-top: 10px; border-collapse: collapse; }
+	.commit-graph-table caption { color: var(--ink-soft); text-align: left; }
 	.commit-graph-table :global(th), .commit-graph-table :global(td) { padding: 4px 8px; border-bottom: 1px solid var(--rule); text-align: left; font-variant-numeric: tabular-nums; }
 	.commit-graph-table thead th { color: var(--ink-soft); font-weight: 400; }
+	.commit-graph-table :global(th), .commit-graph-table :global(td) { white-space: nowrap; }
 
 	.commit-graph :global(.visually-hidden) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 

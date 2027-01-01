@@ -1,4 +1,11 @@
-export const COMMIT_GRAPH_REPO = 'LeoWattenberg/Soundscaper';
+export const COMMIT_GRAPH_REPOSITORIES = [
+	{ repo: 'mindscaper-org/Soundscaper', name: 'Soundscaper', color: '#6746ae' },
+	{ repo: 'mindscaper-org/Framescaper', name: 'Framescaper', color: '#236e9c' },
+	{ repo: 'mindscaper-org/Lightscaper', name: 'Lightscaper', color: '#b46413' },
+	{ repo: 'mindscaper-org/Motionscaper', name: 'Motionscaper', color: '#a43868' },
+	{ repo: 'mindscaper-org/common', name: 'Common', color: '#24765f' },
+];
+export const COMMIT_GRAPH_REPO = COMMIT_GRAPH_REPOSITORIES[0].repo;
 export const COMMIT_GRAPH_DAYS = 30;
 export const COMMIT_GRAPH_PAGE_SIZE = 100;
 /*
@@ -182,6 +189,7 @@ export function buildCommitGrid(commits, { mode = 'commit', days = COMMIT_GRAPH_
 		total: 0,
 		added: 0,
 		removed: 0,
+		statCommits: 0,
 	}));
 	const rowsByKey = new Map(rows.map((row) => [row.dayKey, row]));
 	const hours = new Array(24).fill(0);
@@ -207,6 +215,7 @@ export function buildCommitGrid(commits, { mode = 'commit', days = COMMIT_GRAPH_
 		row.deletions[cell.hour] += commit.deletions;
 		row.added += commit.additions;
 		row.removed += commit.deletions;
+		row.statCommits += 1;
 		added += commit.additions;
 		removed += commit.deletions;
 		statCommits += 1;
@@ -227,6 +236,13 @@ export function buildCommitGrid(commits, { mode = 'commit', days = COMMIT_GRAPH_
 		maxCell: Math.max(0, ...cells),
 		lineScale: clipScale(lineCells),
 		heatScale: buildHeatScale(cells),
+	};
+}
+
+export function buildCommitGraphGrid(repositories, options) {
+	return {
+		...buildCommitGrid(repositories.flatMap(({ commits }) => commits), options),
+		repositories: repositories.map(({ repo, commits }) => ({ repo, ...buildCommitGrid(commits, options) })),
 	};
 }
 
@@ -467,7 +483,8 @@ export async function fetchCommitStats({
 
 export function commitRequestError(response) {
 	const rateLimit = describeRateLimit(response?.headers);
-	const limited = response?.status === 403 && rateLimit.remaining === 0;
+	const limited = response?.status === 429 || (response?.status === 403 &&
+		(rateLimit.remaining === 0 || response?.headers?.has?.('retry-after')));
 	const error = new Error(limited ? 'GitHub API rate limit reached' : `GitHub API request failed with status ${response?.status}`);
 	error.status = response?.status ?? 0;
 	error.rateLimit = rateLimit;
@@ -521,6 +538,17 @@ export function parseCommitSnapshot(payload) {
 			}
 			return commit;
 		}),
+	};
+}
+
+export function parseCommitGraphSnapshot(payload) {
+	if (!Array.isArray(payload?.repositories) || payload.repositories.length !== COMMIT_GRAPH_REPOSITORIES.length) return null;
+	const snapshots = new Map(payload.repositories.map((snapshot) => [snapshot?.repo, parseCommitSnapshot(snapshot)]));
+	const repositories = COMMIT_GRAPH_REPOSITORIES.map(({ repo }) => snapshots.get(repo));
+	if (repositories.some((snapshot) => !snapshot)) return null;
+	return {
+		generatedAt: payload.generatedAt,
+		repositories,
 	};
 }
 
