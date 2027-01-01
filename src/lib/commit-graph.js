@@ -1,9 +1,9 @@
 export const COMMIT_GRAPH_REPOSITORIES = [
-	{ repo: 'mindscaper-org/Soundscaper', name: 'Soundscaper', color: '#6746ae' },
-	{ repo: 'mindscaper-org/Framescaper', name: 'Framescaper', color: '#236e9c' },
-	{ repo: 'mindscaper-org/Lightscaper', name: 'Lightscaper', color: '#b46413' },
-	{ repo: 'mindscaper-org/Motionscaper', name: 'Motionscaper', color: '#a43868' },
-	{ repo: 'mindscaper-org/common', name: 'Common', color: '#24765f' },
+	{ repo: 'mindscaper-org/Soundscaper', name: 'Soundscaper', color: '#5a00c4' },
+	{ repo: 'mindscaper-org/Framescaper', name: 'Framescaper', color: '#0074e8' },
+	{ repo: 'mindscaper-org/Lightscaper', name: 'Lightscaper', color: '#db7500' },
+	{ repo: 'mindscaper-org/Motionscaper', name: 'Motionscaper', color: '#d0002c' },
+	{ repo: 'mindscaper-org/common', name: 'Common', color: '#008648' },
 ];
 export const COMMIT_GRAPH_REPO = COMMIT_GRAPH_REPOSITORIES[0].repo;
 export const COMMIT_GRAPH_DAYS = 30;

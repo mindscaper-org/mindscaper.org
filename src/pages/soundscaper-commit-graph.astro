@@ -482,7 +482,7 @@ const repositoryFilters = [{ repo: '', name: 'All repositories', color: '' }, ..
 	.repo-legend button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-bright); color: var(--ink-soft); font: inherit; font-size: 0.85rem; cursor: pointer; }
 	.repo-legend button:hover, .repo-legend button[aria-pressed='true'] { border-color: var(--violet); color: var(--violet-dark); }
 	.repo-legend button[aria-pressed='true'] { background: color-mix(in srgb, var(--violet) 10%, var(--paper-bright)); }
-	.repo-swatch { width: 12px; height: 12px; border-radius: 3px; }
+	.repo-swatch { flex: 0 0 14px; height: 14px; border-radius: 3px; }
 	/* The plot's middle gridline is the zero line, so each column splits into equal halves around it. */
 	/*
 	 * The column needs a definite track, or the fills resolve their width against an auto track and
