@@ -18,7 +18,7 @@ const copy = {
 		linesCellTitle: '{day}, {range} · {added} added, {removed} removed',
 		linesAria: 'Hourly lines added above zero and lines removed below zero, stacked by repository. Peak on {day} at {range} with {count} lines changed.',
 		hoursTitle: 'Commits over time', hoursCaption: '{total}, stacked by repository for each hour.',
-		heatTitle: 'Day by hour', heatCaption: 'Commits across all repositories. One row per day, newest at the bottom.',
+		heatTitle: 'Day by hour', heatCaption: 'Commits for the selected repositories. One row per day, newest at the bottom.',
 		legendLess: 'less', legendMore: 'more',
 		tableToggle: 'Show daily totals by repository', tableDay: 'Day', tableShare: 'Share',
 		linesTableCaption: 'Repository columns show added / removed lines.',
@@ -34,6 +34,7 @@ const copy = {
 		heatAria: 'Heatmap of commits per day and hour over the last {days} days.',
 };
 const copyJson = JSON.stringify(copy);
+const repositoryFilters = [{ repo: '', name: 'All repositories', color: '' }, ...COMMIT_GRAPH_REPOSITORIES];
 ---
 
 <BaseLayout
@@ -62,11 +63,13 @@ const copyJson = JSON.stringify(copy);
 		<section class="commit-graph-panel commit-graph-wide" data-hours-panel hidden>
 			<h2>{copy.hoursTitle}</h2>
 			<p class="commit-graph-caption" data-hours-caption></p>
-			<ul class="repo-legend" aria-label="Repository colors">
-				{COMMIT_GRAPH_REPOSITORIES.map(({ repo, name, color }) => (
-					<li><a href={`https://github.com/${repo}`}><span class="repo-swatch" style={`background: ${color}`} aria-hidden="true"></span>{name}</a></li>
+			<div class="repo-legend" role="group" aria-label="Filter by repository">
+				{repositoryFilters.map(({ repo, name, color }) => (
+					<button type="button" value={repo} aria-pressed={repo ? 'false' : 'true'} data-repo-filter>
+						{color && <span class="repo-swatch" style={`background: ${color}`} aria-hidden="true"></span>}{name}
+					</button>
 				))}
-			</ul>
+			</div>
 			<div class="time-scroll" tabindex="0" role="region" aria-label={copy.hoursTitle}>
 				<div class="chart-frame time-frame">
 					<div class="chart-axis time-axis" data-hours-axis></div>
@@ -80,7 +83,7 @@ const copyJson = JSON.stringify(copy);
 				<div class="time-scroll" tabindex="0" role="region" aria-label="Daily commits by repository">
 					<table>
 						<thead><tr><th scope="col">{copy.tableDay}</th>
-							{COMMIT_GRAPH_REPOSITORIES.map(({ name }) => <th scope="col">{name}</th>)}
+							{COMMIT_GRAPH_REPOSITORIES.map(({ repo, name }) => <th scope="col" data-repo-column={repo}>{name}</th>)}
 							<th scope="col">{copy.tableTotal}</th><th scope="col">{copy.tableShare}</th>
 						</tr></thead>
 						<tbody data-hours-table></tbody>
@@ -91,12 +94,14 @@ const copyJson = JSON.stringify(copy);
 		<section class="commit-graph-panel commit-graph-wide" data-lines-panel hidden>
 			<h2>{copy.linesTitle}</h2>
 			<p class="commit-graph-caption" data-lines-caption></p>
+			<div class="repo-legend" role="group" aria-label="Filter by repository">
+				{repositoryFilters.map(({ repo, name, color }) => (
+					<button type="button" value={repo} aria-pressed={repo ? 'false' : 'true'} data-repo-filter>
+						{color && <span class="repo-swatch" style={`background: ${color}`} aria-hidden="true"></span>}{name}
+					</button>
+				))}
+			</div>
 			<div data-lines-body hidden>
-				<ul class="repo-legend" aria-label="Repository colors">
-					{COMMIT_GRAPH_REPOSITORIES.map(({ name, color }) => (
-						<li><span class="repo-swatch" style={`background: ${color}`} aria-hidden="true"></span>{name}</li>
-					))}
-				</ul>
 				<div class="time-scroll" tabindex="0" role="region" aria-label={copy.linesTitle}>
 					<div class="chart-frame time-frame">
 						<div class="chart-axis time-axis" data-lines-axis></div>
@@ -111,7 +116,7 @@ const copyJson = JSON.stringify(copy);
 						<table>
 							<caption>{copy.linesTableCaption}</caption>
 							<thead><tr><th scope="col">{copy.tableDay}</th>
-								{COMMIT_GRAPH_REPOSITORIES.map(({ name }) => <th scope="col">{name}</th>)}
+								{COMMIT_GRAPH_REPOSITORIES.map(({ repo, name }) => <th scope="col" data-repo-column={repo}>{name}</th>)}
 								<th scope="col">{copy.tableAdded}</th><th scope="col">{copy.tableRemoved}</th><th scope="col">{copy.tableNet}</th>
 							</tr></thead>
 							<tbody data-lines-table></tbody>
@@ -183,6 +188,9 @@ const copyJson = JSON.stringify(copy);
 		const linesTable = root.querySelector('[data-lines-table]');
 		const linesDays = root.querySelector('[data-lines-days]');
 		const heatmap = root.querySelector('[data-heatmap]');
+		const filters = root.querySelectorAll<HTMLButtonElement>('[data-repo-filter]');
+		const repoColumns = root.querySelectorAll<HTMLTableCellElement>('[data-repo-column]');
+		const selected = new Set<string>();
 		void load();
 
 		/*
@@ -196,6 +204,13 @@ const copyJson = JSON.stringify(copy);
 				const snapshot = parseCommitGraphSnapshot(await response.json());
 				if (!snapshot) throw new Error(copy.generic);
 				render(snapshot);
+				for (const filter of filters) {
+					filter.addEventListener('click', () => {
+						if (!filter.value) selected.clear();
+						else if (!selected.delete(filter.value)) selected.add(filter.value);
+						render(snapshot);
+					});
+				}
 			} catch (error) {
 				setStatus(format(copy.error, { message: error?.message || copy.generic }), 'error');
 			}
@@ -214,12 +229,19 @@ const copyJson = JSON.stringify(copy);
 		}
 
 		function render(snapshot) {
-			const grid = buildCommitGraphGrid(snapshot.repositories, {
+			const repositories = snapshot.repositories.filter(({ repo }) => !selected.size || selected.has(repo));
+			const grid = buildCommitGraphGrid(repositories, {
 				mode: 'commit',
 				days: COMMIT_GRAPH_DAYS,
 				endDayKey: utcMsToDayKey(Date.now()),
 			});
 			const summary = summarizeGrid(grid);
+			for (const filter of filters) {
+				filter.setAttribute('aria-pressed', String(filter.value ? selected.has(filter.value) : !selected.size));
+			}
+			for (const column of repoColumns) {
+				column.hidden = selected.size > 0 && !selected.has(column.dataset.repoColumn ?? '');
+			}
 
 			hoursPanel.hidden = false;
 			linesPanel.hidden = false;
@@ -230,7 +252,7 @@ const copyJson = JSON.stringify(copy);
 			renderHeatmap(grid);
 			hoursCaption.textContent = format(copy.hoursCaption, { total: countText(grid.total) });
 			heatCaption.textContent = copy.heatCaption;
-			reportSnapshot(snapshot, grid.total);
+			reportSnapshot({ ...snapshot, repositories }, grid.total);
 		}
 
 		function renderSummary(summary) {
@@ -311,15 +333,19 @@ const copyJson = JSON.stringify(copy);
 			const covered = summary.statCommits > 0;
 			const scale = grid.lineScale;
 			linesBody.hidden = !covered;
-			linesCaption.textContent = covered ? [
+			if (!covered) {
+				linesCaption.textContent = summary.total ? copy.linesPending : format(copy.empty, { days: COMMIT_GRAPH_DAYS });
+				return;
+			}
+
+			linesCaption.textContent = [
 				format(copy.linesCaption, { added: formatLineCount(grid.added, locale), removed: formatLineCount(grid.removed, locale) }),
 				summary.statMissing && format(copy.linesCoverage, { counted: formatLineCount(summary.statCommits, locale), total: formatLineCount(summary.total, locale) }),
 				scale.clipped && format(copy.linesClipped, {
 					ceiling: formatLineCount(scale.ceiling, locale),
 					count: formatLineCount(scale.clipped, locale),
 				}),
-			].filter(Boolean).join(' ') : copy.linesPending;
-			if (!covered) return;
+			].filter(Boolean).join(' ');
 
 			const max = scale.ceiling;
 			linesAxis.replaceChildren(...[max, 0, -max].map((value) => element('span', { textContent: value ? formatSignedLines(value, locale) : '0' })));
@@ -452,8 +478,10 @@ const copyJson = JSON.stringify(copy);
 	/* Day labels sit in their own equal-width cells, so each one centres on the day it names. */
 	.commit-graph :global(.time-day-label) { flex: 1 1 0; min-width: 0; overflow: visible; text-align: center; white-space: nowrap; }
 
-	.repo-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 14px; padding: 0; list-style: none; color: var(--ink-soft); font-size: 0.85rem; }
-	.repo-legend li, .repo-legend a { display: inline-flex; align-items: center; gap: 6px; }
+	.repo-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+	.repo-legend button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-bright); color: var(--ink-soft); font: inherit; font-size: 0.85rem; cursor: pointer; }
+	.repo-legend button:hover, .repo-legend button[aria-pressed='true'] { border-color: var(--violet); color: var(--violet-dark); }
+	.repo-legend button[aria-pressed='true'] { background: color-mix(in srgb, var(--violet) 10%, var(--paper-bright)); }
 	.repo-swatch { width: 12px; height: 12px; border-radius: 3px; }
 	/* The plot's middle gridline is the zero line, so each column splits into equal halves around it. */
 	/*
